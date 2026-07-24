@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Project Nexus Forum</title>
+    <style>
+      :root {
+        --bg: #07111f;
+        --panel: #101c2f;
+        --panel-2: #16253a;
+        --text: #eaf2ff;
+        --muted: #91a2bc;
+        --accent: #2f7dff;
+        --accent-2: #26c6da;
+        --danger: #ff5a5f;
+        --success: #18b77f;
+        --warning: #ffb84d;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, var(--bg), #0f2238 70%, #09131f);
+        color: var(--text);
+        line-height: 1.6;
+      }
+
+      .shell {
+        max-width: 1380px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      header {
+        background: rgba(16, 28, 47, 0.9);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 24px;
+        padding: 24px;
+        box-shadow: 0 20px 45px rgba(0,0,0,.25);
+      }
+
+      .title-row { display:flex; justify-content:space-between; gap:16px; align-items:center; flex-wrap:wrap; }
+      h1, h2, h3, p { margin: 0 0 10px; }
+      p { color: var(--muted); }
+
+      .pill, .chip {
+        display:inline-block; padding:7px 12px; border-radius:999px; font-size:.9rem;
+      }
+      .pill { background: rgba(47,125,255,.18); color:#8fc5ff; border:1px solid rgba(47,125,255,.3); }
+      .chip { background: rgba(255,255,255,.06); color:#dce8ff; margin:0 4px 6px 0; }
+
+      .toolbar {
+        display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+        margin-top:22px;
+      }
+
+      .category-nav { display:flex; flex-wrap:wrap; gap:10px; }
+      .category-nav button {
+        border:1px solid rgba(255,255,255,.08); background:var(--panel-2); color:var(--text);
+        padding:10px 14px; border-radius:999px; cursor:pointer;
+      }
+      .category-nav button.active, .category-nav button:hover { background: linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; }
+
+      .forum-grid {
+        display:grid; grid-template-columns: 320px 1fr; gap:18px; margin-top:22px;
+      }
+
+      .card, .list-card, .thread-card, .detail-card {
+        background: rgba(16,28,47,.94);
+        border:1px solid rgba(255,255,255,.08); border-radius:18px; padding:16px;
+        box-shadow: 0 15px 35px rgba(0,0,0,.16);
+      }
+
+      .list-card { padding: 0; overflow:hidden; }
+      .list-card header { border-radius:0; padding:14px 16px; background: rgba(22,37,58,.95); }
+
+      .topic-item {
+        padding:14px 16px; border-bottom:1px solid rgba(255,255,255,.08); cursor:pointer; transition:.2s;
+      }
+      .topic-item:hover, .topic-item.active { background: rgba(47,125,255,.12); }
+      .topic-item:last-child { border-bottom:none; }
+
+      .topic-title { font-weight:700; margin-bottom:4px; }
+      .topic-meta { font-size:.9rem; color: var(--muted); }
+
+      .detail-card h3 { margin-bottom:8px; }
+      .detail-body { background: rgba(255,255,255,.03); padding:12px; border-radius:12px; margin-bottom:12px; }
+      .reply { background: rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:12px; padding:12px; margin-top:10px; }
+
+      .status, .tag { display:inline-block; padding:5px 9px; border-radius:999px; font-size:.82rem; margin-right:6px; }
+      .status.open, .tag.open { background: rgba(24,183,127,.16); color:#8fe2bf; }
+      .status.closed, .tag.closed { background: rgba(255,90,95,.15); color:#ffb0b4; }
+      .status.pending, .tag.pending { background: rgba(255,184,77,.16); color:#ffd296; }
+      .status.accepted, .tag.accepted { background: rgba(24,183,127,.16); color:#8fe2bf; }
+      .status.rejected, .tag.rejected { background: rgba(255,90,95,.15); color:#ffb0b4; }
+      .status.viewed, .tag.viewed { background: rgba(47,125,255,.18); color:#95c7ff; }
+
+      .btn-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+      button {
+        border:none; padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:600;
+      }
+      .primary-btn { background: linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; }
+      .secondary-btn { background: rgba(255,255,255,.05); color:var(--text); border:1px solid rgba(255,255,255,.12); }
+      .danger-btn { background: rgba(255,90,95,.15); color:#ffcfd0; border:1px solid rgba(255,90,95,.2); }
+
+      form { display:grid; gap:10px; margin-top:12px; }
+      input, select, textarea {
+        width:100%; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.12);
+        background: rgba(255,255,255,.04); color:var(--text);
+      }
+      textarea { min-height:96px; resize:vertical; }
+
+      .rules { display:grid; gap:12px; }
+      .rule-block { padding:12px; border-radius:12px; background: rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06); }
+      .notice { padding:12px 14px; border-radius:12px; background: rgba(38,198,218,.12); border:1px solid rgba(38,198,218,.2); color:#b7eff8; }
+
+      .auth-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(3, 8, 16, 0.84);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 50;
+      }
+      .auth-card {
+        width: min(460px, 100%);
+        background: rgba(16,28,47,.96);
+        border: 1px solid rgba(255,255,255,.08);
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: 0 20px 50px rgba(0,0,0,.3);
+      }
+      .auth-card form { margin-top: 14px; }
+      .auth-grid { display:grid; gap:10px; }
+      .hidden { display: none !important; }
+
+      @media (max-width: 960px) { .forum-grid { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div class="title-row">
+          <div>
+            <span class="pill">Project Nexus • Forum</span>
+            <h1>Forum für Project Nexus</h1>
+            <p>Strukturierte Kategorien, sichtbare Beiträge und rollenbasierte Rechte.</p>
+          </div>
+          <div class="chip">Rollen & Berechtigungen</div>
+        </div>
+
+        <div class="toolbar">
+          <nav class="category-nav" aria-label="Forum-Kategorien">
+            <button class="active" data-category="faq">FAQ</button>
+            <button data-category="suggestions">Vorschläge</button>
+            <button data-category="applications">Bewerbungen</button>
+            <button data-category="complaints">Beschwerden</button>
+            <button data-category="rules">Regelwerk</button>
+          </nav>
+          <div class="auth-grid" style="min-width:280px;">
+            <div id="accountBadge" class="chip">Nicht eingeloggt</div>
+            <label>
+              <span class="muted">Aktive Rolle</span>
+              <select id="roleSelect">
+                <option>Projektinhaber</option>
+                <option>Stv. Projektinhaber</option>
+                <option>Teamleitung</option>
+                <option>Stv. Teamleitung</option>
+                <option>Manager</option>
+                <option>Projekt Verwaltung</option>
+                <option>Berater Development</option>
+                <option>Main Developer</option>
+                <option>Developer</option>
+                <option>Junior Developer</option>
+                <option>Senior Administrator</option>
+                <option>Administrator</option>
+                <option>Junior Administrator</option>
+                <option>Administrator Assitant</option>
+                <option>Senior Moderator</option>
+                <option>Moderator</option>
+                <option>Junior Moderator</option>
+                <option>Senior Supporter</option>
+                <option>Supporter</option>
+                <option>Junior Supporter</option>
+                <option>Nexus Mitglied</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </header>
+
+      <div id="authOverlay" class="auth-overlay">
+        <div class="auth-card">
+          <h2>Account anlegen</h2>
+          <p>Bitte erstelle dir zuerst einen Account, bevor du das Forum nutzen kannst.</p>
+          <form id="createAccountForm">
+            <input id="createUsername" placeholder="Benutzername" required />
+            <input id="createPassword" type="password" placeholder="Passwort" required />
+            <div class="btn-row">
+              <button class="primary-btn" type="submit">Account erstellen</button>
+            </div>
+          </form>
+          <div id="authMessage" class="notice" style="margin-top:12px;"></div>
+          <div id="loginSection" class="hidden" style="margin-top:14px;">
+            <h3>Login</h3>
+            <form id="loginForm">
+              <input id="loginUsername" placeholder="Benutzername" required />
+              <input id="loginPassword" type="password" placeholder="Passwort" required />
+              <div class="btn-row">
+                <button class="primary-btn" type="submit">Einloggen</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <main class="forum-grid">
+        <aside class="card">
+          <h3>Forum-Kategorien</h3>
+          <div class="btn-row" id="categoryInfo"></div>
+          <div class="notice" id="permissionNotice">Nexus Mitglieder dürfen keine Posts schließen oder moderieren.</div>
+          <div style="margin-top:14px;">
+            <h3>Rollenübersicht</h3>
+            <p class="chip">Nexus Mitglied</p>
+            <p class="chip">Supporter</p>
+            <p class="chip">Moderator</p>
+            <p class="chip">Admin</p>
+            <p class="chip">Development & Leitung</p>
+          </div>
+          <div id="roleManageBox" style="margin-top:14px;"></div>
+        </aside>
+
+        <section class="list-card" id="topicListCard"></section>
+        <section class="detail-card" id="threadDetail"></section>
+      </main>
+
+    <script>
+      const STORAGE_KEY = 'project-nexus-forum-users';
+      const SESSION_KEY = 'project-nexus-forum-session';
+
+      const roleLevels = {
+        'Projektinhaber': 19,
+        'Stv. Projektinhaber': 18,
+        'Teamleitung': 17,
+        'Stv. Teamleitung': 16,
+        'Manager': 15,
+        'Projekt Verwaltung': 15,
+        'Berater Development': 14,
+        'Main Developer': 13,
+        'Developer': 12,
+        'Junior Developer': 11,
+        'Senior Administrator': 10,
+        'Administrator': 9,
+        'Junior Administrator': 8,
+        'Administrator Assitant': 7,
+        'Senior Moderator': 6,
+        'Moderator': 5,
+        'Junior Moderator': 4,
+        'Senior Supporter': 3,
+        'Supporter': 2,
+        'Junior Supporter': 1,
+        'Nexus Mitglied': 0
+      };
+
+      const data = {
+        faq: [
+          {
+            id: 'faq-1',
+            title: 'Wie melde ich mich bei Project Nexus?',
+            author: 'Luna',
+            meta: 'Erstellt vor 2 Stunden',
+            state: 'Offen',
+            excerpt: 'Die Bewerbung erfolgt über die passende Rolle im Discord-Forum.',
+            content: 'Für eine Bewerbung kannst du dich in der passenden Kategorie melden. Bitte achte auf saubere Angaben und einen verständlichen Einstieg.',
+            replies: [
+              { author: 'Mina', text: 'Am besten direkt im Bewerbungsbereich einsteigen.' }
+            ]
+          }
+        ],
+        suggestions: [
+          {
+            id: 'sug-1',
+            title: 'Mehr Events für die Community',
+            author: 'Kai',
+            meta: 'Erstellt vor 1 Tag',
+            state: 'In Bearbeitung',
+            excerpt: 'Die Community würde sich mehr Events wünschen.',
+            content: 'Es wurden bereits erste Ideen gesammelt. Die Umsetzung hängt von der Teamplanung ab.',
+            replies: [
+              { author: 'Rene', text: 'Das wäre ein guter Schritt für mehr Aktivität.' }
+            ]
+          }
+        ],
+        applications: [
+          {
+            id: 'app-1',
+            title: 'Supporter Bewerbung',
+            author: 'Team',
+            meta: 'Aktuell offen',
+            state: 'Offen',
+            excerpt: 'Bewerbungen für Supporter werden hier geprüft.',
+            content: 'Bitte die Bewerbung sauber ausfüllen und die passende Rolle auswählen.',
+            replies: []
+          }
+        ],
+        complaints: [
+          {
+            id: 'comp-1',
+            title: 'Beschwerde gegen ein Mitglied',
+            author: 'Nico',
+            meta: 'Erstellt vor 3 Stunden',
+            state: 'Offen',
+            excerpt: 'Bitte genaue Infos und Belege angeben.',
+            content: 'Beschmerzen gegen Mitglieder werden an die zuständige Rolle weitergeleitet.',
+            replies: []
+          }
+        ],
+        rules: []
+      };
+
+      const state = {
+        activeCategory: 'faq',
+        activeThreadId: data.faq[0].id,
+        currentUser: null,
+        users: []
+      };
+
+      const categoryLabels = {
+        faq: 'FAQ',
+        suggestions: 'Vorschläge',
+        applications: 'Bewerbungen',
+        complaints: 'Beschwerden',
+        rules: 'Regelwerk'
+      };
+
+      function getRoleLevel(role) {
+        return roleLevels[role] || 0;
+      }
+
+      function canReply(category, role) {
+        const level = getRoleLevel(role);
+        if (level >= 16) return true;
+        if (category === 'applications') return false;
+        return ['faq', 'suggestions', 'complaints'].includes(category);
+      }
+
+      function canCreateTopic(role) {
+        return !!role && getRoleLevel(role) >= 0;
+      }
+
+      function canCloseThread(role) {
+        return getRoleLevel(role) >= 17;
+      }
+
+      function canChangeStatus(category, role) {
+        const level = getRoleLevel(role);
+        if (category === 'applications') {
+          return level >= 17;
+        }
+        return level >= 1; // Junior Supporter and above
+      }
+
+      function canManageRoles(role) {
+        return getRoleLevel(role) >= 17;
+      }
+
+      function loadUsers() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+          state.users = stored;
+          return stored;
+        } catch (error) {
+          return [];
+        }
+      }
+
+      function saveUsers() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.users));
+      }
+
+      function saveSession(user) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ username: user.username, role: user.role }));
+      }
+
+      function loadSession() {
+        try {
+          const session = JSON.parse(localStorage.getItem(SESSION_KEY));
+          if (!session) return null;
+          const user = state.users.find((entry) => entry.username === session.username);
+          return user || null;
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function setCurrentUser(user) {
+        state.currentUser = user;
+        if (user) {
+          saveSession(user);
+        }
+      }
+
+      function renderAuth() {
+        const overlay = document.getElementById('authOverlay');
+        const loginSection = document.getElementById('loginSection');
+        if (!state.currentUser) {
+          overlay.classList.remove('hidden');
+          if (state.users.length > 0) {
+            loginSection.classList.remove('hidden');
+            document.getElementById('authMessage').innerHTML = 'Bitte melde dich an oder erstelle einen neuen Account.';
+          } else {
+            loginSection.classList.add('hidden');
+            document.getElementById('authMessage').innerHTML = 'Dies ist der erste Account. Er wird automatisch zum Projektinhaber.';
+          }
+          return;
+        }
+        overlay.classList.add('hidden');
+      }
+
+      function renderAccountBadge() {
+        const badge = document.getElementById('accountBadge');
+        if (!state.currentUser) {
+          badge.textContent = 'Nicht eingeloggt';
+          return;
+        }
+        badge.textContent = `${state.currentUser.username} • ${state.currentUser.role}`;
+      }
+
+      function render() {
+        renderAuth();
+        if (!state.currentUser) return;
+        renderAccountBadge();
+        renderCategoryButtons();
+        renderTopicList();
+        renderThreadDetail();
+        updatePermissionNotice();
+        renderRoleManagement();
+      }
+
+      function renderCategoryButtons() {
+        const info = document.getElementById('categoryInfo');
+        info.innerHTML = '';
+        Object.keys(categoryLabels).forEach((key) => {
+          const chip = document.createElement('div');
+          chip.className = 'chip';
+          chip.textContent = `${categoryLabels[key]} (${data[key].length})`;
+          info.appendChild(chip);
+        });
+      }
+
+      function renderTopicList() {
+        const card = document.getElementById('topicListCard');
+        const threads = data[state.activeCategory] || [];
+        card.innerHTML = '';
+
+        const header = document.createElement('header');
+        header.innerHTML = `<h3>${categoryLabels[state.activeCategory]}</h3>`;
+        card.appendChild(header);
+
+        if (state.activeCategory === 'rules') {
+          const rulesWrap = document.createElement('div');
+          rulesWrap.className = 'rules';
+          rulesWrap.innerHTML = `
+            <div class="rule-block"><strong>§1 | Respekt</strong><div>Behandle alle Mitglieder respektvoll. Beleidigungen, Diskriminierung oder Mobbing sind verboten.</div></div>
+            <div class="rule-block"><strong>§2 | Spam</strong><div>Spam, Capslock und sinnlose Nachrichten sind nicht erlaubt.</div></div>
+            <div class="rule-block"><strong>§3 | NSFW</strong><div>NSFW-, Gewalt- oder verstörende Inhalte sind verboten.</div></div>
+            <div class="rule-block"><strong>§4 | Werbung</strong><div>Werbung für andere Server, Social Media oder Dienste nur mit Erlaubnis.</div></div>
+            <div class="rule-block"><strong>§5 | Trolling</strong><div>Absichtliches Provozieren oder Stören ist untersagt.</div></div>
+            <div class="rule-block"><strong>§6 | Sprachkanäle</strong><div>Keine Soundboards, laute Geräusche oder permanentes Rein-/Rausjoinen.</div></div>
+            <div class="rule-block"><strong>§7 | Namen & Profilbilder</strong><div>Keine beleidigenden, extremen oder unangemessenen Namen/Bilder. Sollte man einen Grand Main Server haben, bitte den Namen dann zum Ingame-Namen ändern.</div></div>
+            <div class="rule-block"><strong>§8 | Private Daten</strong><div>Keine persönlichen Daten von anderen veröffentlichen.</div></div>
+            <div class="rule-block"><strong>§9 | Hacks/Cheats</strong><div>Das Teilen oder Bewerben von Hacks, Cheats oder illegalen Inhalten ist verboten.</div></div>
+            <div class="rule-block"><strong>§10 | Teamentscheidungen</strong><div>Anweisungen vom Team sind zu respektieren. Diskussionen über Strafen gehören in Tickets/DMs.</div></div>
+            <div class="rule-block"><strong>§11 | Multiaccounts</strong><div>Das Nutzen mehrerer Accounts zum Umgehen von Strafen ist verboten.</div></div>
+            <div class="rule-block"><strong>§12 | Discord TOS</strong><div>Die Discord Terms of Service und Community Guidelines gelten ebenfalls.</div></div>
+            <div class="rule-block"><strong>§13 | Ticket System</strong><div>Jeglicher Missbrauch des Ticket Systems wird sanktioniert. Das Team darf Situationen individuell beurteilen. Regelverstöße können zu Mute, Kick oder Bann führen.</div></div>
+          `;
+          card.appendChild(rulesWrap);
+          return;
+        }
+
+        if (!threads.length) {
+          const empty = document.createElement('div');
+          empty.className = 'topic-item';
+          empty.innerHTML = '<div class="topic-title">Noch keine Beiträge</div><div class="topic-meta">Erstelle den ersten Beitrag für diese Kategorie.</div>';
+          card.appendChild(empty);
+          return;
+        }
+
+        threads.forEach((thread) => {
+          const item = document.createElement('div');
+          item.className = `topic-item ${thread.id === state.activeThreadId ? 'active' : ''}`;
+          item.innerHTML = `
+            <div class="topic-title">${thread.title}</div>
+            <div class="topic-meta">${thread.author} • ${thread.meta}</div>
+            <div class="topic-meta">${thread.excerpt}</div>
+          `;
+          item.addEventListener('click', () => {
+            state.activeThreadId = thread.id;
+            render();
+          });
+          card.appendChild(item);
+        });
+
+        const controls = document.createElement('div');
+        controls.className = 'btn-row';
+        const button = document.createElement('button');
+        button.className = 'primary-btn';
+        button.textContent = canCreateTopic(state.currentUser.role) ? 'Neuen Beitrag erstellen' : 'Nur Leserechte';
+        button.disabled = !canCreateTopic(state.currentUser.role);
+        button.addEventListener('click', () => {
+          const form = document.getElementById('topicForm');
+          form.style.display = form.style.display === 'none' ? 'grid' : 'none';
+        });
+        controls.appendChild(button);
+        card.appendChild(controls);
+
+        const form = document.createElement('form');
+        form.id = 'topicForm';
+        form.style.display = 'none';
+        form.innerHTML = `
+          <input id="topicTitle" placeholder="Titel" required />
+          <textarea id="topicBody" placeholder="Text" required></textarea>
+          <div class="btn-row">
+            <button class="primary-btn" type="submit">Speichern</button>
+            <button class="secondary-btn" type="button" id="cancelTopic">Abbrechen</button>
+          </div>
+        `;
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          const title = document.getElementById('topicTitle').value.trim();
+          const body = document.getElementById('topicBody').value.trim();
+          if (!title || !body) return;
+          data[state.activeCategory].unshift({
+            id: `${state.activeCategory}-${Date.now()}`,
+            title,
+            author: state.currentUser.username,
+            meta: 'Gerade erstellt',
+            state: 'Offen',
+            excerpt: body.slice(0, 90),
+            content: body,
+            replies: []
+          });
+          state.activeThreadId = data[state.activeCategory][0].id;
+          render();
+        });
+        card.appendChild(form);
+
+        document.getElementById('cancelTopic').addEventListener('click', () => {
+          form.style.display = 'none';
+        });
+      }
+
+      function renderThreadDetail() {
+        const container = document.getElementById('threadDetail');
+        const threads = data[state.activeCategory] || [];
+        const thread = threads.find((item) => item.id === state.activeThreadId) || threads[0];
+
+        if (!thread) {
+          container.innerHTML = '<div class="notice">Es gibt noch keine Beiträge in dieser Kategorie.</div>';
+          return;
+        }
+
+        if (state.activeCategory === 'rules') {
+          container.innerHTML = '<div class="notice">Das Regelwerk ist als Übersicht sichtbar und nicht als Diskussion.</div>';
+          return;
+        }
+
+        state.activeThreadId = thread.id;
+        const statusClass = thread.state === 'Offen'
+          ? 'open'
+          : thread.state === 'Geschlossen'
+            ? 'closed'
+            : thread.state === 'In Bearbeitung'
+              ? 'pending'
+              : thread.state === 'Angenommen'
+                ? 'accepted'
+                : thread.state === 'Abgelehnt'
+                  ? 'rejected'
+                  : 'viewed';
+        container.innerHTML = `
+          <h3>${thread.title}</h3>
+          <div class="topic-meta">Von ${thread.author} • ${thread.meta}</div>
+          <div class="tag ${statusClass}">${thread.state}</div>
+          <div class="detail-body">${thread.content}</div>
+          <div class="btn-row">
+            ${canReply(state.activeCategory, state.currentUser.role) ? '<button class="primary-btn" id="replyBtn">Antworten</button>' : '<button class="secondary-btn" disabled>Keine Antwortrechte</button>'}
+            ${canCloseThread(state.currentUser.role) ? '<button class="danger-btn" id="closeBtn">Beitrag schließen</button>' : ''}
+          </div>
+          ${canChangeStatus(state.activeCategory, state.currentUser.role) ? `
+            <div class="btn-row" style="margin-top:10px;">
+              <button class="secondary-btn" id="statusProgressBtn">In Bearbeitung</button>
+              <button class="primary-btn" id="statusAcceptBtn">Angenommen</button>
+              <button class="danger-btn" id="statusRejectBtn">Abgelehnt</button>
+            </div>
+          ` : ''}
+          <div id="replyFormWrap" style="display:none; margin-top:12px;"></div>
+          <div>${(thread.replies || []).map((reply) => `<div class="reply"><strong>${reply.author}</strong><div>${reply.text}</div></div>`).join('')}</div>
+        `;
+
+        const replyBtn = document.getElementById('replyBtn');
+        if (replyBtn) {
+          replyBtn.addEventListener('click', () => {
+            const wrap = document.getElementById('replyFormWrap');
+            wrap.innerHTML = `
+              <form id="replyForm">
+                <textarea id="replyText" required placeholder="Deine Antwort..."></textarea>
+                <div class="btn-row">
+                  <button class="primary-btn" type="submit">Absenden</button>
+                </div>
+              </form>
+            `;
+            wrap.style.display = 'block';
+            document.getElementById('replyForm').addEventListener('submit', (event) => {
+              event.preventDefault();
+              const text = document.getElementById('replyText').value.trim();
+              if (!text) return;
+              thread.replies.push({ author: state.currentUser.username, text });
+              render();
+            });
+          });
+        }
+
+        const closeBtn = document.getElementById('closeBtn');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', () => {
+            thread.state = thread.state === 'Geschlossen' ? 'Offen' : 'Geschlossen';
+            render();
+          });
+        }
+
+        const progressBtn = document.getElementById('statusProgressBtn');
+        if (progressBtn) {
+          progressBtn.addEventListener('click', () => {
+            if (canChangeStatus(state.activeCategory, state.currentUser.role)) {
+              thread.state = 'In Bearbeitung';
+              render();
+            }
+          });
+        }
+
+        const acceptBtn = document.getElementById('statusAcceptBtn');
+        if (acceptBtn) {
+          acceptBtn.addEventListener('click', () => {
+            if (canChangeStatus(state.activeCategory, state.currentUser.role)) {
+              thread.state = 'Angenommen';
+              render();
+            }
+          });
+        }
+
+        const rejectBtn = document.getElementById('statusRejectBtn');
+        if (rejectBtn) {
+          rejectBtn.addEventListener('click', () => {
+            if (canChangeStatus(state.activeCategory, state.currentUser.role)) {
+              thread.state = 'Abgelehnt';
+              render();
+            }
+          });
+        }
+      }
+
+      function updatePermissionNotice() {
+        const notice = document.getElementById('permissionNotice');
+        if (state.currentUser.role === 'Nexus Mitglied') {
+          notice.innerHTML = 'Nexus Mitglieder dürfen keine Posts schließen oder moderieren.';
+        } else if (canCloseThread(state.currentUser.role)) {
+          notice.innerHTML = 'Ab Stv. Teamleitung darfst du Beiträge schließen und Status-Tags wie In Bearbeitung, Angenommen oder Abgelehnt setzen.';
+        } else {
+          notice.innerHTML = 'Du kannst in FAQ, Vorschlägen und Beschwerden antworten. In Bewerbungen ist nur Leseberechtigung.';
+        }
+      }
+
+      function renderRoleManagement() {
+        const box = document.getElementById('roleManageBox');
+        if (!canManageRoles(state.currentUser.role)) {
+          box.innerHTML = '<div class="notice">Du kannst aktuell keine Rollen vergeben. Ab Stv. Teamleitung und dem Projektinhaber ist das möglich.</div>';
+          return;
+        }
+
+        const others = state.users.filter((user) => user.username !== state.currentUser.username);
+        box.innerHTML = `
+          <h3>Rollen verwalten</h3>
+          <p>Ab Stv. Teamleitung und dem Projektinhaber können Rollen an andere Nutzer vergeben werden.</p>
+          ${others.map((user) => `
+            <div style="margin-top:10px; padding:10px; border-radius:12px; background: rgba(255,255,255,.04);">
+              <strong>${user.username}</strong>
+              <div class="topic-meta">Aktuelle Rolle: ${user.role}</div>
+              <div class="btn-row">
+                <select data-user-id="${user.username}" class="roleAssignSelect">
+                  <option>Projektinhaber</option>
+                  <option>Stv. Projektinhaber</option>
+                  <option>Teamleitung</option>
+                  <option>Stv. Teamleitung</option>
+                  <option>Manager</option>
+                  <option>Projekt Verwaltung</option>
+                  <option>Berater Development</option>
+                  <option>Main Developer</option>
+                  <option>Developer</option>
+                  <option>Junior Developer</option>
+                  <option>Senior Administrator</option>
+                  <option>Administrator</option>
+                  <option>Junior Administrator</option>
+                  <option>Administrator Assitant</option>
+                  <option>Senior Moderator</option>
+                  <option>Moderator</option>
+                  <option>Junior Moderator</option>
+                  <option>Senior Supporter</option>
+                  <option>Supporter</option>
+                  <option>Junior Supporter</option>
+                  <option>Nexus Mitglied</option>
+                </select>
+                <button class="primary-btn assignRoleBtn" data-user-id="${user.username}">Rolle geben</button>
+              </div>
+            </div>
+          `).join('')}
+        `;
+        box.querySelectorAll('.assignRoleBtn').forEach((button) => {
+          button.addEventListener('click', () => {
+            const userId = button.getAttribute('data-user-id');
+            const select = box.querySelector(`select[data-user-id="${userId}"]`);
+            const target = state.users.find((user) => user.username === userId);
+            if (!target) return;
+            target.role = select.value;
+            saveUsers();
+            render();
+          });
+        });
+      }
+
+      document.querySelectorAll('.category-nav button').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.category-nav button').forEach((btn) => btn.classList.remove('active'));
+          button.classList.add('active');
+          state.activeCategory = button.getAttribute('data-category');
+          if (state.activeCategory !== 'rules') {
+            state.activeThreadId = data[state.activeCategory][0]?.id || null;
+          }
+          render();
+        });
+      });
+
+      document.getElementById('roleSelect').addEventListener('change', (event) => {
+        if (!state.currentUser) return;
+        state.currentUser.role = event.target.value;
+        saveUsers();
+        render();
+      });
+
+      document.getElementById('createAccountForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const username = document.getElementById('createUsername').value.trim();
+        const password = document.getElementById('createPassword').value.trim();
+        const role = state.users.length === 0 ? 'Projektinhaber' : 'Nexus Mitglied';
+        if (!username || !password) return;
+        const exists = state.users.some((user) => user.username.toLowerCase() === username.toLowerCase());
+        if (exists) {
+          document.getElementById('authMessage').innerHTML = 'Dieser Benutzername ist bereits vergeben.';
+          return;
+        }
+        const user = { username, password, role };
+        state.users.push(user);
+        saveUsers();
+        setCurrentUser(user);
+        render();
+      });
+
+      document.getElementById('loginForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value.trim();
+        const user = state.users.find((entry) => entry.username.toLowerCase() === username.toLowerCase());
+        if (!user || user.password !== password) {
+          document.getElementById('authMessage').innerHTML = 'Benutzername oder Passwort ist falsch.';
+          return;
+        }
+        setCurrentUser(user);
+        render();
+      });
+
+      loadUsers();
+      const sessionUser = loadSession();
+      if (sessionUser) {
+        setCurrentUser(sessionUser);
+      }
+      render();
+    </script>
+  </body>
+</html>
